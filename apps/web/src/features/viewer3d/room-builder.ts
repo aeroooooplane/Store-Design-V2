@@ -1,0 +1,103 @@
+import { glassBands, GLASS_DEPTH } from '@store/shared'
+import * as THREE from 'three'
+import { roomGlassSections } from './glass-height.ts'
+import type { Point, ShopType, Space } from '@store/shared'
+import { prism } from './scene-geometry.ts'
+import { boundaryWallMesh } from './boundary-wall.ts'
+import { contextFloor } from './context-floor.ts'
+import { islandEdgingGeometry } from './island-platform.ts'
+import { floorConstruction } from './floor-construction.ts'
+
+export const glazing = new THREE.MeshStandardMaterial({
+  color: 0x80cbdc,
+  roughness: 0.18,
+  transparent: true,
+  opacity: 0.28,
+  depthWrite: false,
+})
+
+/** Floor, walls and obstacles of a room, all in the given material, added to `room`. */
+export function buildRoom(
+  room: THREE.Group,
+  space: Space,
+  shopType: ShopType,
+  material: THREE.Material,
+) {
+  const { thickness, top } = floorConstruction(shopType)
+  const floor = new THREE.Mesh(prism(space.boundary, top - thickness, thickness), material)
+  floor.receiveShadow = true
+  floor.userData['surface'] = 'floor'
+  room.add(floor)
+  const outside = contextFloor(space, shopType)
+  if (outside) room.add(outside)
+  if (shopType === 'island') addEdging(room, space.boundary, material)
+
+  const boundary = boundaryWallMesh(space, shopType, material)
+  if (boundary) room.add(boundary)
+  refreshRoomGlass(room, space, shopType, true)
+
+  for (const obstacle of space.obstacles) {
+    const height = obstacle.height ?? space.height
+    const mesh = new THREE.Mesh(prism(obstacle.polygon, 0, height), material)
+    mesh.userData['surface'] = 'wall'
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    room.add(mesh)
+  }
+}
+
+/**
+ * 中岛店: continuous stainless edging around the raised floor, following the real outline
+ * 30 mm rise; silver slope follows the SI manual (45° only where no slope is dimensioned).
+ */
+export function addEdging(room: THREE.Group, boundary: readonly Point[], material: THREE.Material) {
+  const mesh = new THREE.Mesh(islandEdgingGeometry(boundary), material)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  mesh.userData['surface'] = 'edging'
+  mesh.userData['edgingStyle'] = 'SI1.0'
+  room.add(mesh)
+}
+
+/** Re-aims the sun and its shadow camera at the room. */
+export function aimSun(sun: THREE.DirectionalLight, space: Space) {
+  const xs = space.boundary.map((p) => p[0])
+  const zs = space.boundary.map((p) => p[1])
+  const [minX, maxX, minZ, maxZ] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...zs),
+    Math.max(...zs),
+  ]
+  const span = Math.max(maxX - minX, maxZ - minZ, 1)
+  sun.position.set(minX + (maxX - minX) * 0.4, space.height * 3, minZ + (maxZ - minZ) * 0.8)
+  sun.target.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
+  const shadow = sun.shadow.camera
+  shadow.left = shadow.bottom = -span
+  shadow.right = shadow.top = span
+  shadow.far = span * 8
+  shadow.updateProjectionMatrix()
+}
+
+export function refreshRoomGlass(
+  room: THREE.Group,
+  space: Space,
+  shopType: ShopType,
+  visible: boolean,
+) {
+  for (const child of [...room.children]) {
+    if (child instanceof THREE.Mesh && child.userData['roomGlass']) {
+      room.remove(child)
+      if (child.geometry instanceof THREE.BufferGeometry) child.geometry.dispose()
+    }
+  }
+  for (const {
+    pane: { top },
+    polygon,
+  } of glassBands(roomGlassSections(space, shopType, visible), GLASS_DEPTH)) {
+    const pane = new THREE.Mesh(prism(polygon, 0, top), glazing)
+    pane.userData['glass'] = true
+    pane.userData['roomGlass'] = true
+    room.add(pane)
+  }
+}

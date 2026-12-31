@@ -1,0 +1,43 @@
+.door-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.door-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.door-fields :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+.door-card [role='alert'] {
+  color: #a03216;
+}
+.door-card p {
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+[data-plan-export] [data-door-selection] {
+  display: none;
+}
+
+svg.plan [data-door-id] * {
+  vector-effect: none;
+}
+
+.door-generation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.door-generation small {
+  width: 100%;
+  line-height: 1.5;
+}

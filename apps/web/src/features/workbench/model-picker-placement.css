@@ -1,0 +1,14 @@
+.model-row[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--brand);
+}
+
+.model-row[aria-pressed='true']:hover,
+.model-row[aria-pressed='true']:focus-visible {
+  background: var(--accent-soft);
+  border-color: var(--brand);
+}
+
+.model-placement-status {
+  color: var(--ink);
+}

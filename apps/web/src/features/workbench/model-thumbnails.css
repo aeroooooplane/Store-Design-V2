@@ -1,0 +1,24 @@
+/* Keep the entire cutout, including stool groups and the screen's mounting pieces. */
+.model-picker .model-row {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+.model-picker .model-row img.model-thumbnail,
+.model-picker .model-row .model-row-empty {
+  width: 72px;
+  height: 54px;
+  object-fit: contain;
+  background: transparent;
+  border-radius: 0;
+}
+
+/* 末尾的型号、左右方向和托盘状态也要在窄侧栏中可见。 */
+.model-picker .model-row-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.model-row-variant {
+  display: inline-block;
+  max-width: 100%;
+}

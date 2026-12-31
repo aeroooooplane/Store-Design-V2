@@ -1,0 +1,387 @@
+import { SpaceMetricsContext } from './space-metrics.ts'
+import { useContext } from 'react'
+import {
+  itemMount,
+  placedBox,
+  obbInsidePolygon,
+  type Layout,
+  type Asset,
+  type Market,
+} from '@store/shared'
+import { PlanCameraContext } from '../plan-editor/plan-camera.ts'
+import { PlanView } from '../PlanView.tsx'
+import { useHistoryReview } from '../useHistoryReview.tsx'
+import { EMPTY_LAYOUT } from '../plan-editor/empty-layout.ts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { validateSpace } from '@store/shared'
+import type { SiStyle, Space, ShopType } from '@store/shared'
+import { isBoldSite } from '../../../api/deployment.ts'
+import { SimilarCasesPanel } from '../similar-cases/SimilarCasesPanel.tsx'
+import type { TracePlanSource } from '../similar-cases/SimilarCasesPanel.tsx'
+import { caseQuery } from '../similar-cases/case-matching.ts'
+import outlineHtml from './outline-sketch.html?raw'
+import { sketchToSpace, spaceToSketch } from './space-sketch.ts'
+import type { SpaceSketch } from './space-sketch.ts'
+import './space-capture.css'
+
+interface SpaceCaptureEditorProps {
+  reference?: {
+    layout: Layout
+    assets: Map<string, Asset>
+    nodeId: string
+    historical: boolean
+    market: Market
+  }
+  shop: ShopType
+  projectId: string
+  projectName: string
+  siStyle: SiStyle
+  initial?: Space
+  initialName?: string
+  submitLabel?: string
+  hideName?: boolean
+  onSubmit: (space: Space, name: string) => Promise<void>
+  onCancel?: (() => void) | undefined
+}
+
+type TracePlanMessage = { type: 'trace-plan' } & (
+  | { status: string }
+  | {
+      image: Blob
+      calibration: TracePlanSource['calibration']
+      footprintSizeMm: TracePlanSource['footprintSizeMm']
+    }
+)
+
+/** The sandboxed canvas only edits geometry. Validation and persistence belong to the workbench. */
+export function SpaceCaptureEditor({
+  shop,
+  projectId,
+  projectName,
+  siStyle,
+  initial,
+  initialName,
+  submitLabel,
+  hideName = false,
+  reference,
+  onSubmit,
+  onCancel,
+}: SpaceCaptureEditorProps) {
+  const metrics = useContext(SpaceMetricsContext)
+  const camera = useContext(PlanCameraContext)
+  const layers = useRef<SVGSVGElement>(null)
+  const cases = useRef<HTMLDetailsElement>(null)
+  const layout = reference?.layout ?? EMPTY_LAYOUT
+  const review = useHistoryReview(
+    !!reference?.historical && !isBoldSite,
+    projectId,
+    reference?.nodeId ?? '',
+    layout,
+    layout,
+    async () => true,
+    true,
+  )
+  const frame = useRef<HTMLIFrameElement>(null)
+  const channel = useRef<MessagePort | null>(null)
+  const tracePlan = useRef<TracePlanMessage | null>(null)
+  const traceRequest = useRef<AbortController | null>(null)
+  const [name, setName] = useState(initialName ?? (initial ? '空间 · v2' : '空间 A'))
+  const [pending, setPending] = useState(false)
+  const [draft, setDraft] = useState<Space | null>(initial ?? null)
+  const query = useMemo(
+    () => (!isBoldSite && draft ? caseQuery(draft, draft.shopType ?? shop, siStyle) : null),
+    [draft, shop, siStyle],
+  )
+  const settings = useRef({ name, onSubmit })
+  const source = useMemo(() => spaceToSketch(shop, initial), [shop, initial])
+  useEffect(() => {
+    settings.current = { name, onSubmit }
+  }, [name, onSubmit])
+  useEffect(() => {
+    const root = document.documentElement
+    const theme = new MutationObserver(() => {
+      channel.current?.postMessage({
+        type: 'interface-theme',
+        dark: root.hasAttribute('data-workbench-dark'),
+      })
+    })
+    theme.observe(root, { attributeFilter: ['data-workbench-dark'] })
+    return () => {
+      theme.disconnect()
+      traceRequest.current?.abort()
+      channel.current?.close()
+    }
+  }, [])
+
+  async function uploadUnderlay(file: File) {
+    const mm = Number(window.prompt('整张图片对应的实际宽度（mm）', '12000'))
+    if (!Number.isFinite(mm) || mm <= 0) return
+    traceRequest.current?.abort()
+    const request = new AbortController()
+    traceRequest.current = request
+    try {
+      const bitmap = await createImageBitmap(file)
+      const { width, height } = bitmap
+      bitmap.close()
+      if (request.signal.aborted) return
+      const message = {
+        type: 'local-trace',
+        image: file,
+        calibration: { mmPerPixel: mm / width, originPx: [0, 0], imageSizePx: [width, height] },
+        footprintSizeMm: [mm, (mm * height) / width],
+      }
+      channel.current?.postMessage(message)
+    } catch {
+      if (!request.signal.aborted)
+        channel.current?.postMessage({ type: 'trace-plan', status: '无法读取底图，请换一张图片' })
+    }
+  }
+  async function loadTracePlan({ path, calibration, footprintSizeMm }: TracePlanSource) {
+    traceRequest.current?.abort()
+    const request = new AbortController()
+    traceRequest.current = request
+    if (cases.current) cases.current.open = false
+    function sendTracePlan(message: TracePlanMessage) {
+      if (request.signal.aborted) return
+      tracePlan.current = message
+      channel.current?.postMessage(message)
+    }
+
+    sendTracePlan({ type: 'trace-plan', status: '正在加载描摹底图…' })
+    try {
+      // Fetch in the parent with its normal credentials and send only the image to the sandbox.
+      const response = await fetch(path, { signal: request.signal })
+      if (!response.ok) throw new Error('描摹图纸读取失败')
+      sendTracePlan({
+        type: 'trace-plan',
+        image: await response.blob(),
+        calibration,
+        footprintSizeMm,
+      })
+    } catch {
+      sendTracePlan({ type: 'trace-plan', status: '描摹底图加载失败，请重新点击图纸描摹。' })
+    }
+  }
+
+  function sendResult(port: MessagePort, error?: string) {
+    port.postMessage({ type: 'submission-finished', error })
+  }
+
+  function connect() {
+    const host = frame.current
+    if (!host) return
+    const rect = host.getBoundingClientRect()
+    const targetWindow = host.contentWindow
+    if (!targetWindow) return
+    channel.current?.close()
+    const { port1, port2 } = new MessageChannel()
+    channel.current = port1
+    let saving = false
+    port1.onmessage = (
+      event: MessageEvent<{
+        type: string
+        state: SpaceSketch
+        projection: {
+          x: number
+          y: number
+          w: number
+          h: number
+          scale: number
+          left: number
+          top: number
+        }
+        hidden: boolean
+        height: number
+        boundary: [number, number][]
+      }>,
+    ) => {
+      if (channel.current !== port1) return
+      if (event.data?.type === 'viewport') {
+        const { x, y, w, h, scale, left, top } = event.data.projection
+        const ppm = scale * 1000
+        if (![x, y, w, h, ppm, left, top].every(Number.isFinite) || ppm <= 0) return
+        if (camera && reference) {
+          const box = host.getBoundingClientRect()
+          camera.view = {
+            x: (w / 2 - x) / ppm,
+            z: (h / 2 - y) / ppm,
+            scale: ppm,
+            screenX: box.left + left + w / 2,
+            screenY: box.top + top + h / 2,
+          }
+        }
+        const svg = layers.current
+        if (svg) {
+          Object.assign(svg.style, {
+            left: left + 'px',
+            top: top + 'px',
+            width: w + 'px',
+            height: h + 'px',
+            visibility: 'visible',
+          })
+          svg.setAttribute('viewBox', [-x / ppm, -y / ppm, w / ppm, h / ppm].join(' '))
+        }
+        return
+      }
+      if (event.data?.type === 'boundary') {
+        const polygon = event.data.boundary.map(([x, y]): [number, number] => [x / 1000, y / 1000])
+        if (reference) metrics.publish({ boundary: polygon, height: event.data.height / 1000 })
+        const flagged = new Set(
+          polygon.length < 3
+            ? []
+            : layout.items
+                .filter(
+                  (i) =>
+                    itemMount(i) === 'floor' && !obbInsidePolygon(placedBox(i), polygon, 0.002),
+                )
+                .map((i) => i.id),
+        )
+        layers.current
+          ?.querySelectorAll<SVGGElement>('[data-item-id]')
+          .forEach((el) => el.classList.toggle('has-issue', flagged.has(el.dataset.itemId ?? '')))
+        port1.postMessage({ type: 'warning', count: flagged.size })
+        return
+      }
+      if (event.data?.type === 'models') {
+        layers.current?.classList.toggle('hide-models', event.data.hidden)
+        return
+      }
+      if (event.data?.type === 'preview' && !isBoldSite) {
+        const sketch = event.data.state
+        const parsed = sketch.closed ? sketchToSpace(sketch, initial, source.sketch.shop) : null
+        setDraft(parsed?.success ? parsed.data : null)
+        return
+      }
+      if (event.data?.type !== 'submit' || saving) return
+      const { name, onSubmit } = settings.current
+      if (!name.trim()) return sendResult(port1, '请填写空间名称')
+      if (!event.data.state.closed) return sendResult(port1, '请先闭合轮廓')
+      const parsed = sketchToSpace(event.data.state, initial, source.sketch.shop)
+      if (!parsed.success) {
+        return sendResult(port1, '无法保存，请检查轮廓、层高或开口数量')
+      }
+      const issue = validateSpace(parsed.data).find((i) => i.severity === 'error')
+      if (issue) return sendResult(port1, issue.message)
+      saving = true
+      setPending(true)
+      void onSubmit(parsed.data, name.trim())
+        .then(
+          () => sendResult(port1),
+          () => sendResult(port1, '保存失败，请检查工作台提示后重试'),
+        )
+        .finally(() => {
+          saving = false
+          setPending(false)
+        })
+    }
+    targetWindow.postMessage(
+      {
+        type: 'store-space-capture',
+        unified: true,
+        camera:
+          reference && camera?.view
+            ? {
+                ...camera.view,
+                screenX: camera.view.screenX - rect.left,
+                screenY: camera.view.screenY - rect.top,
+              }
+            : undefined,
+        hasModels: !!layout.items.length,
+        canCancel: !!onCancel,
+        hasCases: !isBoldSite,
+        dark: document.documentElement.hasAttribute('data-workbench-dark'),
+        submitLabel,
+        state: source.sketch,
+        preserveOpenings: initial !== undefined,
+        publishPreview: !isBoldSite,
+        fixedObstacles: source.fixedObstacles.map(({ obstacle }) =>
+          obstacle.polygon.map(([x, z]) => [x * 1000, z * 1000]),
+        ),
+      },
+      '*',
+      [port2],
+    )
+    if (tracePlan.current) port1.postMessage(tracePlan.current)
+  }
+
+  return (
+    <section className="space-capture" aria-label="空间编辑">
+      <div className="capture-head">
+        {review.paperControls}
+        {!initial && (
+          <label className="capture-upload">
+            上传底图
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0]
+                if (file) void uploadUnderlay(file)
+                event.currentTarget.value = ''
+              }}
+            />
+          </label>
+        )}
+        {!hideName && (
+          <label className="field">
+            空间名称
+            <input
+              maxLength={100}
+              value={name}
+              disabled={pending}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
+      {onCancel && (
+        <button className="capture-cancel" type="button" disabled={pending} onClick={onCancel}>
+          取消
+        </button>
+      )}
+      {initial && reference && (
+        <div className="capture-reference" inert aria-hidden="true">
+          <PlanView
+            title="原图及排布参照"
+            space={initial}
+            layout={layout}
+            assets={reference.assets}
+            market={reference.market}
+            svgRef={layers}
+            underlay={review.underlay}
+          />
+        </div>
+      )}
+      <div className="space-capture-case-layout">
+        <div className={isBoldSite ? undefined : 'space-capture-case-content'}>
+          <iframe
+            ref={frame}
+            title="空间画布"
+            sandbox="allow-scripts"
+            srcDoc={outlineHtml}
+            onLoad={connect}
+          />
+          {!isBoldSite && (
+            <details
+              ref={cases}
+              onToggle={(e) =>
+                channel.current?.postMessage({ type: 'cases', open: e.currentTarget.open })
+              }
+              className="capture-cases"
+              open={!initial}
+            >
+              <summary>相似案例</summary>
+              <SimilarCasesPanel
+                key={projectId}
+                projectId={projectId}
+                projectName={projectName}
+                query={query}
+                onTracePlan={(source) => void loadTracePlan(source)}
+              />
+            </details>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

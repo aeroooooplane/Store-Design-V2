@@ -1,0 +1,22 @@
+# 搜索默认跳过的内容（ripgrep 格式；Claude Code 的 Grep、VS Code 搜索等会遵守）。
+# 这些是数据、过程记录、历史与生成物，代码工作不需要读；需要时显式指定路径即可搜索。
+# 资源库是指向 OneDrive 的目录连接，已被 .gitignore 的 /资源库/ 整体排除，这里不再重复列出。
+# 说明见 docs/README.md 第 3 节。
+
+# 生成物：改看 packages/shared/src/schemas/、各模块 routes.ts、database/schema/
+/apps/api/openapi.json
+/apps/web/src/api/schema.d.ts
+/database/migrations/meta/
+/pnpm-lock.yaml
+
+# 数据与过程记录（门店图纸清洗、资源发布核对等，代码不引用）
+/tools/data-cleaning/
+/docs/evidence/
+/docs/model-publication/
+/docs/reviews/
+
+# 已被取代的旧版与历史中间件
+/demo/
+/tmp/
+/output/
+/docs/archive/

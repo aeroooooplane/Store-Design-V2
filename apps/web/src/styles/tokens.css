@@ -1,0 +1,129 @@
+/*
+ * Design tokens. 2026-10-16 redesign: Insta360 brand (ink black + brand yellow #FFD200, sampled from
+ * insta360.com/cn stylesheets) on a warm grey-white canvas; the warm greys follow the SI2.0 store finishes.
+ * The variable names of the earlier theme are kept, so older rules pick up the new look.
+ * Yellow is only a fill/indicator colour (never text on white); text and primary buttons stay ink black.
+ */
+@import '@fontsource-variable/inter';
+
+/* Artwork and SVG export share the original palette in either interface theme. */
+:root,
+:where(
+  svg.plan,
+  .facade-position,
+  .facade-elevation,
+  .background-canvas,
+  .view-mini,
+  .render-empty,
+  .display-viewport,
+  .table3d-picture
+) {
+  color: var(--ink);
+  color-scheme: light;
+  /* Surfaces */
+  --paper: #fff;
+  --canvas: #f4f3ef;
+  --preview-matte: #f8f7f3;
+  --surface: var(--preview-matte);
+  --fill-strong: #e3e0d6;
+  --plan-paper: #fdfcf8;
+  /* Text */
+  --ink: #111;
+  --muted: #6b675f;
+  /* Lines */
+  --line: #e3e0d6;
+  --line-soft: #eeece4;
+  --line-strong: #a6a297;
+  /* Brand and states */
+  --brand: #ffd200;
+  --brand-ink: #111;
+  --accent: #111;
+  --accent-hover: #2b2a27;
+  --accent-soft: #fff3b0;
+  --ok: #1d7a4d;
+  --ok-soft: #e5f4ea;
+  --warn: #9a5b00;
+  --warn-soft: #fff1c9;
+  --danger: #b4233c;
+  --danger-soft: #fdeaed;
+  --shadow: 0 1px 2px rgb(20 18 10 / 6%), 0 1px 3px rgb(20 18 10 / 6%);
+  --shadow-pop: 0 8px 28px rgb(20 18 10 / 16%);
+}
+
+:root {
+  /* Status dots (2026-11-12, like the window dots on a Mac): red, yellow and green appear only as
+     small dots; the text next to them stays ink or muted. Yellow is the brand yellow. */
+  --dot-error: #ff5f57;
+  --dot-error-edge: #e0443e;
+  --dot-busy: #ffd200;
+  --dot-busy-edge: #e5b800;
+  --dot-ok: #28c840;
+  --dot-ok-edge: #1aab29;
+  /* Red markers on drawings and renders (table labels, the main slot): must stay visible on any picture. */
+  --mark: #e60012;
+  --mark-hover: #c40010;
+  /* History stages: dots and their compact legend. */
+  --history-space: #d7aa48;
+  --history-plan: #51b6c9;
+  --history-white: #6c95d9;
+  --history-render: #a18ac7;
+  /* Shape */
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  /* Type: Inter for Latin and digits, system fonts for Chinese */
+  --font-sans:
+    'Inter Variable', Inter, 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 22px;
+  /* Spacing (multiples of 4) */
+  --space-half: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --nav-height: 52px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  background: var(--canvas);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  border-radius: var(--radius);
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+::selection {
+  color: var(--ink);
+  background: var(--brand);
+}
+[hidden] {
+  display: none !important;
+}

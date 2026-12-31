@@ -1,0 +1,486 @@
+/* Top bar (components/AppNav.tsx) */
+.app-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--nav-height);
+  padding: 0 var(--space-3);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  text-decoration: none;
+}
+/* A button or link with a 16 px icon in front of its text. */
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.with-icon > svg {
+  flex: none;
+}
+/* Search fields start with a magnifier (lucide Search, muted). */
+input[type='search'] {
+  padding-left: 32px;
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b675f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E")
+    10px center / 16px no-repeat;
+}
+
+/* Brand mark: public/favicon.svg, the same drawing as the browser tab and install icons. */
+.app-logo {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.app-nav-links {
+  display: flex;
+  gap: var(--space-half);
+}
+.app-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+.app-nav-link:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.app-nav-link.active {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.app-nav-project {
+  gap: var(--space-2);
+}
+.app-nav-project .app-brand,
+.app-nav-project .app-nav-links {
+  flex: none;
+}
+.project-bar-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.project-bar-details > summary::-webkit-details-marker {
+  display: none;
+}
+.app-project-info {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .app-nav-project .app-brand-name {
+    display: none;
+  }
+}
+
+/* Page frame */
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}
+.page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.page-header h1 {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.page-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+/* Buttons and inputs */
+button {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 7px 14px;
+  font-weight: 500;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+a.button {
+  display: inline-block;
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 500;
+  text-decoration: none;
+}
+a.button.primary,
+button.primary {
+  background: var(--accent);
+  color: var(--brand);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+a.button.primary:hover,
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+input,
+select {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+input:hover,
+select:hover {
+  border-color: var(--line-strong);
+}
+input::placeholder {
+  color: #7a766d;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--line-soft);
+  border-radius: var(--radius);
+}
+.tabs button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.tabs button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.create-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: var(--space-1);
+  align-items: end;
+  padding: var(--space-2);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  margin-bottom: var(--space-3);
+}
+.create-form label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+table.projects {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+table.projects th {
+  text-align: left;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 16px;
+}
+table.projects td {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 12px 16px;
+}
+table.projects td:not(.project-name) {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  table.projects {
+    display: block;
+    overflow-x: auto;
+  }
+}
+table.projects td.project-name {
+  min-width: 180px;
+  font-weight: 600;
+}
+table.projects tr:last-child td {
+  border-bottom: 0;
+}
+table.projects tbody tr:hover td {
+  background: var(--surface);
+}
+table.projects td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+table.projects td.actions > * + * {
+  margin-left: var(--space-1);
+}
+
+.notice {
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--muted);
+}
+/* Error message (2026-11-12, user's choice): white box, a thin red edge on the left and a red dot;
+   red stays small, the text stays ink. */
+.error {
+  position: relative;
+  padding: var(--space-1) 12px var(--space-1) 28px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--dot-error);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.5;
+  margin: var(--space-1) 0;
+}
+.error::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: calc(var(--space-1) + 0.75em - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot-error);
+  box-shadow: inset 0 0 0 0.75px var(--dot-error-edge);
+}
+/* Under a form field: only the dot and the text; the field itself gets the red edge. */
+.error.inline {
+  padding: 0 0 0 16px;
+  border: 0;
+  background: none;
+  font-size: var(--fs-sm);
+}
+.error.inline::before {
+  left: 0;
+  top: calc(0.75em - 4px);
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+  border-color: var(--dot-error);
+}
+.pager {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Settings page */
+.page-header-end {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.settings-page {
+  max-width: 820px;
+}
+.settings-section {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+}
+.settings-section > .hint {
+  font-size: var(--fs-sm);
+  margin: 0 0 var(--space-1);
+}
+table.projects tbody tr.open-row {
+  cursor: pointer;
+}
+.settings-section h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.settings-row label {
+  padding-top: 6px;
+  font-weight: 600;
+}
+.settings-control select {
+  min-width: min(320px, 100%);
+  max-width: 100%;
+}
+.settings-control > input {
+  width: min(100%, 360px);
+}
+.settings-gateway-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+@media (max-width: 480px) {
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.settings-control .hint {
+  margin: 6px 0 0;
+  font-size: var(--fs-sm);
+}
+/* Navigation remains reachable on narrow screens and at browser zoom. */
+@media (max-width: 600px) {
+  .app-nav {
+    height: auto;
+    min-height: var(--nav-height);
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .app-brand {
+    font-size: var(--fs-md);
+  }
+  .app-nav-link {
+    padding: 6px 8px;
+  }
+  .app-nav.app-nav-project {
+    height: var(--nav-height);
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .app-nav-project .app-nav-label {
+    display: none;
+  }
+  .app-nav-project .app-nav-link {
+    padding-inline: 5px;
+  }
+  .toolbar .tabs {
+    flex-wrap: wrap;
+  }
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .settings-row > label {
+    padding-top: 0;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .page-projects {
+    height: calc(100dvh - var(--nav-height));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+  .page-projects > * {
+    flex-shrink: 0;
+  }
+  .page-projects .page-header,
+  .page-projects .create-form,
+  .page-projects > .toolbar,
+  .page-projects .pager {
+    margin: 0;
+  }
+  .page-projects .project-table-scroll {
+    flex: 1;
+    min-height: 120px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .project-table-scroll th {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 1;
+  }
+}
+.project-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+}
+@media (max-width: 900px) {
+  .page-projects .create-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .page-projects .create-form label:first-child,
+  .page-projects .create-form button[type='submit'] {
+    grid-column: 1 / -1;
+  }
+  .page-projects .create-form label,
+  .page-projects .create-form input,
+  .page-projects .create-form select {
+    min-width: 0;
+    width: 100%;
+  }
+  .page-projects .page-header,
+  .page-projects .pager {
+    flex-wrap: wrap;
+  }
+}
